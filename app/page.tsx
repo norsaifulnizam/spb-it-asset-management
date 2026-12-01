@@ -12,6 +12,7 @@ type Asset = {
   asset_type: string;
   brand_model: string;
   serial_number: string | null;
+  extension_number: string | null;
   purchase_date: string | null;
   warranty_expiry: string | null;
   condition: string;
@@ -70,6 +71,7 @@ const empty = {
   asset_type: "Laptop",
   brand_model: "",
   serial_number: "",
+  extension_number: "",
   purchase_date: "",
   warranty_expiry: "",
   condition: "good",
@@ -595,6 +597,7 @@ export default function Home() {
       asset_type: a.asset_type,
       brand_model: a.brand_model,
       serial_number: a.serial_number || "",
+      extension_number: a.extension_number || "",
       purchase_date: a.purchase_date || "",
       warranty_expiry: a.warranty_expiry || "",
       condition: a.condition,
@@ -621,6 +624,8 @@ export default function Home() {
     e.preventDefault();
     if (!f.asset_tag || !f.brand_model)
       return setNotice("Asset tag and brand/model are required.");
+    if (f.asset_type === "Extension Phone" && !f.extension_number.trim())
+      return setNotice("Extension number is required for an Extension Phone.");
     let assignedEmployeeId: string | null = null;
     const isDisposed = f.status === "disposed";
     const assignedName = !isDisposed && f.assignment_kind === "internal" ? f.assigned_user.trim() : "";
@@ -643,6 +648,7 @@ export default function Home() {
       ...f,
       assigned_user: undefined,
       serial_number: f.serial_number || null,
+      extension_number: f.asset_type === "Extension Phone" ? f.extension_number.trim() || null : null,
       purchase_date: f.purchase_date || null,
       warranty_expiry: f.warranty_expiry || null,
       location: f.location || null,
@@ -955,6 +961,7 @@ export default function Home() {
                       "Server",
                       "Monitor",
                       "Phone",
+                      "Extension Phone",
                       "Tablet",
                       "Printer",
                       "Network Equipment",
@@ -974,6 +981,11 @@ export default function Home() {
                   v={f.serial_number}
                   set={(v) => setF({ ...f, serial_number: v })}
                 />
+                {f.asset_type === "Extension Phone" && <Input
+                  l="Extension number *"
+                  v={f.extension_number}
+                  set={(v) => setF({ ...f, extension_number: v })}
+                />}
                 <label>
                   Purchase date
                   <input
@@ -1094,7 +1106,7 @@ export default function Home() {
                   <em className="detail-tag">{detail.asset_tag}</em>
                   <h2>{detail.brand_model}</h2>
                   <p>
-                    {detail.asset_type} · {detail.serial_number || "No serial"}
+                    {detail.asset_type} · {detail.extension_number ? `Extension ${detail.extension_number}` : detail.serial_number || "No serial"}
                   </p>
                 </div>
                 <div className="detail-header-actions">
