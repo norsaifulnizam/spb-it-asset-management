@@ -1007,10 +1007,16 @@ export default function Home() {
                 </label>
                 <label>
                   Location
-                  <select value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })}>
-                    <option value="">Select location…</option>
-                    {locationOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                  </select>
+                  <input
+                    list="asset-locations"
+                    value={f.location}
+                    onChange={(e) => setF({ ...f, location: e.target.value })}
+                    placeholder="Select or type a new location"
+                  />
+                  <datalist id="asset-locations">
+                    {locationOptions.map((option) => <option key={option} value={option} />)}
+                  </datalist>
+                  <small>You can select an existing location or type a new one.</small>
                 </label>
                 {f.status !== "disposed" && <label>
                   Assignment type
