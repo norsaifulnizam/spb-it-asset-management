@@ -125,6 +125,7 @@ export default function Home() {
     [busy, setBusy] = useState(true),
     [notice, setNotice] = useState(""),
     [q, setQ] = useState(""),
+    [globalQuery, setGlobalQuery] = useState(""),
     [status, setStatus] = useState("all"),
     [type, setType] = useState("all"),
     [assetScope, setAssetScope] = useState<"spb" | "consultant" | "disposed">("spb"),
@@ -764,6 +765,24 @@ export default function Home() {
   async function signOut() { await db.auth.signOut(); window.location.assign("/login"); }
   const isAdmin = profile?.role === "admin";
   const viewer = !isAdmin || accessView === "user";
+  const term = globalQuery.trim().toLocaleLowerCase();
+  const matchesSearch = (...values: (string | null | undefined)[]) => !!term && values.some((value) => value?.toLocaleLowerCase().includes(term));
+  const globalAssets = term ? assets.filter((a) => matchesSearch(a.asset_tag, a.serial_number, a.device_name, a.brand_model, a.asset_type, a.location, a.employees?.name, a.consultant_name, a.extension_number)) : [];
+  const globalPeople = term ? people.filter((p) => matchesSearch(p.name, p.department, p.position, p.office_location, p.mailbox_email)) : [];
+  const globalConsultants = term ? consultantGroups.filter((c) => matchesSearch(c.name, c.company, c.office_location)) : [];
+  const globalSoftware = !viewer && term ? software.filter((s) => matchesSearch(s.product_name, s.company, s.vendor)) : [];
+  function openSearchAsset(asset: Asset) {
+    setView("assets"); setHardwareOpen(true); setAssetScope(asset.status === "disposed" ? "disposed" : asset.assignment_kind === "consultant" ? "consultant" : "spb");
+    setStatus(asset.status === "disposed" ? "disposed" : "all"); setDisposalCategory(asset.status === "disposed" && asset.disposal_category ? asset.disposal_category : "all");
+    setType("all"); setLocation("all"); setYear("all"); setQ(asset.asset_tag); setAssetPage(1); setDetail(asset);
+  }
+  function openSearchPerson(person: Employee) {
+    setView(person.record_type === "shared_mailbox" ? "mailboxes" : "employees");
+    setEmployeeStatusFilter(person.employment_status || "active"); setEmployeeQuery(""); setEmployeePage(1); openEmployee(person);
+  }
+  function openSearchConsultant(consultant: Consultant) {
+    setView("consultants"); setConsultantStatus(consultant.status || "current"); setConsultantPage(1); openConsultant(consultant);
+  }
   return (
     <><div className="account-bar"><div><b>•&nbsp; Hi {account.name}</b><small>{account.email}</small></div><div>{isAdmin ? <><button className={accessView === "user" ? "account-active" : ""} onClick={() => setAccessView("user")}>User view</button><button className={accessView === "admin" ? "account-active" : ""} onClick={() => setAccessView("admin")}>Admin console</button></> : <button className="account-active">User view</button>}<button onClick={signOut}>Sign out</button></div></div><main className={`app${viewer ? " viewer-console" : ""}`}>
       <aside>
@@ -816,6 +835,7 @@ export default function Home() {
             <span onClick={() => setNotice("")}>×</span>
           </div>
         )}
+        {view === "dashboard" && <div className="panel global-search"><div className="title"><div><h2>Search the register</h2><p>Find hardware, people{!viewer ? ", software licences" : ""} or shared mailboxes.</p></div></div><div className="global-search-body"><label htmlFor="global-search-input">Search assets, people, or service tags</label><input id="global-search-input" type="search" placeholder="Search by name, asset tag, service tag or model" value={globalQuery} onChange={(e) => setGlobalQuery(e.target.value)} />{term && <div className="global-search-results" aria-live="polite">{globalAssets.length + globalPeople.length + globalConsultants.length + globalSoftware.length === 0 && <p>No matching records found.</p>}{globalAssets.length > 0 && <section><h3>Hardware</h3>{globalAssets.map((a) => <button type="button" key={a.id} onClick={() => openSearchAsset(a)}><b>{a.asset_tag} · {a.brand_model}</b><small>{a.serial_number || a.device_name || "No service tag"} · {a.status === "disposed" ? `Disposed · ${disposalLabel(a.disposal_category)}` : a.status.replaceAll("_", " ")}</small></button>)}</section>}{globalPeople.filter((p) => p.record_type !== "shared_mailbox").length > 0 && <section><h3>Employees</h3>{globalPeople.filter((p) => p.record_type !== "shared_mailbox").map((p) => <button type="button" key={p.id} onClick={() => openSearchPerson(p)}><b>{p.name}</b><small>{p.department || "Department not set"} · {employeeStatusLabel(p.employment_status)}</small></button>)}</section>}{globalConsultants.length > 0 && <section><h3>Consultants</h3>{globalConsultants.map((c) => <button type="button" key={c.id} onClick={() => openSearchConsultant(c)}><b>{c.name}</b><small>{c.company} · {c.status === "former" ? "Former consultant" : "Current consultant"}</small></button>)}</section>}{globalPeople.filter((p) => p.record_type === "shared_mailbox").length > 0 && <section><h3>Shared mailboxes</h3>{globalPeople.filter((p) => p.record_type === "shared_mailbox").map((p) => <button type="button" key={p.id} onClick={() => openSearchPerson(p)}><b>{p.name}</b><small>{p.mailbox_email || "Email not set"}</small></button>)}</section>}{globalSoftware.length > 0 && <section><h3>Software licences</h3>{globalSoftware.map((s) => <button type="button" key={s.id} onClick={() => { setView("software"); setSoftwareCompany("all"); setSoftwareQuery(s.product_name); setSoftwarePage(1); setSoftwareAssignmentPage(1); setSoftwareAssignmentLicense(s); }}><b>{s.product_name}</b><small>{s.company}</small></button>)}</section>}</div>}</div></div>}
         {view === "dashboard" && <div className="ownership-stats">
           {[["SPB", spbAssets], ["Consultants", consultantAssetsForDashboard]].map(([label, group]) => <div className="ownership-card" key={label as string}><h2>{label as string}</h2><div>{ownershipStatus(group as Asset[]).map((item) => <span key={item.label}><strong>{item.label}</strong><small>Laptop <b>{item.laptops}</b></small><small>Desktop <b>{item.desktops}</b></small><small>Printer <b>{item.printers}</b></small></span>)}</div></div>)}
         </div>}
