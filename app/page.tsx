@@ -1188,9 +1188,6 @@ export default function Home() {
                 </div>
                 <div className="detail-header-actions">
                   {(detail.employees?.name || detail.consultant_name) && <span className="detail-assignee"><small>{detail.assignment_kind === "consultant" ? detail.consultant_company || "Consultant" : "Assigned to"}</small><b>{detail.assignment_kind === "consultant" ? detail.consultant_name : detail.employees?.name}</b></span>}
-                  <button className="x" onClick={closeSearchDetail}>
-                    ×
-                  </button>
                 </div>
               </div>
               <div className="facts asset-summary-facts">
@@ -1290,14 +1287,15 @@ export default function Home() {
               {!logs.some((x) => x.asset_id === detail.id) && (
                 <small>No maintenance history yet.</small>
               )}
-              {!viewer && <div className="actions">
-                <button className="plain" onClick={() => editing(detail)}>
+              <div className="actions">
+                <button className="plain" onClick={closeSearchDetail}>Close</button>
+                {!viewer && <><button className="plain" onClick={() => editing(detail)}>
                   Edit asset
                 </button>
                 <button className="delete" onClick={() => del(detail)}>
                   Delete asset
-                </button>
-              </div>}
+                </button></>}
+              </div>
             </div>
           </div>
         )}
