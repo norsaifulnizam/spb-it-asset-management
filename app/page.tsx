@@ -583,16 +583,16 @@ export default function Home() {
   }
   async function assignSoftwareDevice(license: SoftwareLicense, assetId: string) {
     if (viewer || !assetId) return;
-    if (deviceAssignments.some((item) => item.software_license_id === license.id && item.asset_id === assetId)) return setNotice("This device is already linked.");
-    if (deviceAssignments.filter((item) => item.software_license_id === license.id).length >= license.total_seats) return setNotice("No device seats are available.");
+    if (deviceAssignments.some((item) => item.software_license_id === license.id && item.asset_id === assetId)) return alert("This device is already linked.");
+    if (deviceAssignments.filter((item) => item.software_license_id === license.id).length >= license.total_seats) return alert("No device seats are available.");
     const result = await db.from("software_device_assignments").insert({ software_license_id: license.id, asset_id: assetId });
-    if (result.error) return setNotice(result.error.message);
+    if (result.error) return alert(result.error.message);
     setNotice("Device linked to software licence."); load();
   }
   async function removeSoftwareDevice(id: string) {
     if (viewer) return;
     const result = await db.from("software_device_assignments").delete().eq("id", id);
-    if (result.error) return setNotice(result.error.message);
+    if (result.error) return alert(result.error.message);
     setNotice("Device assignment removed."); load();
   }
   async function removeSoftwareAssignment(id: string, targetType: "employee" | "consultant" = "employee") {
@@ -1221,6 +1221,21 @@ export default function Home() {
                 <div>Specifications<b>{detail.specifications || "—"}</b></div>
                 <div>Software loaded<b>{detail.installed_software || "—"}</b></div>
               </div>
+              {!viewer && ["Laptop", "Desktop Computer"].includes(detail.asset_type) && <section className="employee-section">
+                <div className="employee-section-heading">
+                  <h3>Assigned software</h3>
+                  {detail.status !== "disposed" && <label>Add software licence
+                    <select defaultValue="" onChange={(e) => { const licence = software.find((item) => item.id === e.target.value); if (licence) void assignSoftwareDevice(licence, detail.id); e.currentTarget.value = ""; }}>
+                      <option value="" disabled>Select software…</option>
+                      {software.filter((item) => item.assignment_basis === "device" && !deviceAssignments.some((assignment) => assignment.asset_id === detail.id && assignment.software_license_id === item.id)).map((item) => <option key={item.id} value={item.id}>{item.company || "SPB"} · {item.product_name}</option>)}
+                    </select>
+                  </label>}
+                </div>
+                <div className="employee-resource-list">
+                  {deviceAssignments.filter((assignment) => assignment.asset_id === detail.id).map((assignment) => { const licence = software.find((item) => item.id === assignment.software_license_id); return <div key={assignment.id}><span><b>{licence?.product_name || "Software licence"}</b><small>{licence?.company || "SPB"} · Assigned {new Date(assignment.assigned_at).toLocaleDateString()}</small></span><button type="button" className="plain" onClick={() => removeSoftwareDevice(assignment.id)}>Remove</button></div>; })}
+                  {!deviceAssignments.some((assignment) => assignment.asset_id === detail.id) && <small>No device-based software assigned.</small>}
+                </div>
+              </section>}
               {!viewer && <><h3>Workflow</h3>
               {detail.status === "available" && (
                 <label>
